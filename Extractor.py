@@ -2,6 +2,8 @@ import yfinance as yf
 import pandas as pd
 from sqlalchemy import create_engine, URL
 from sqlalchemy.dialects.postgresql import insert
+import getpass
+import platform
 
 #get the require data from yahoo finance api
 tickers = ["SPY", "QQQ", "^VIX"]
@@ -38,10 +40,12 @@ DB_HOST = "localhost"
 DB_PORT = 5432
 DB_NAME = "etf_analysis"
 
+is_mac = platform.system() == "Darwin"
+
 db_url = URL.create(
     drivername="postgresql+psycopg2",
-    username=DB_USER,
-    password=DB_PASSWORD,
+    username=getpass.getuser() if is_mac else DB_USER,
+    password=None if is_mac else DB_PASSWORD,
     host=DB_HOST,
     port=DB_PORT,
     database=DB_NAME
@@ -69,7 +73,7 @@ def insert_ignore_conflicts(pd_table, connection, keys, data_iter):
     result = connection.execute(stmt)
     return result.rowcount
 
-with engine.connect() as connection:
+with engine.begin() as connection:
     print("Successfully connected to PostgreSQL!")
 
     #Since pandas to_sql can't handle duplicate primary key by itself, therefore I create a function to handle it.

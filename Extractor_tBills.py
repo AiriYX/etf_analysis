@@ -2,10 +2,8 @@ import os
 from dotenv import load_dotenv
 import requests
 import pandas as pd
-#from datetime import datetime, date
-from sqlalchemy import create_engine
+from sqlalchemy import Date, create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.dialects.postgresql import insert
 
 # loading data from .env into system environment
 load_dotenv()
@@ -29,6 +27,7 @@ print(df.info())
 print("Total records:", len(df))
 print("Successfully imported!")
 
+# Importing data to database
 db_url = URL.create(
     drivername="postgresql+psycopg2",
     username="jigmisherpa",
