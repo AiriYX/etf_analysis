@@ -21,3 +21,7 @@ dist/
 
 # Local database file
 *.db
+# Tableau lock and backup files
+*.twbr
+~*.twb*
+.~*
