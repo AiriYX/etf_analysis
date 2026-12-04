@@ -1,4 +1,6 @@
 import os
+import getpass
+import platform
 from dotenv import load_dotenv
 import requests
 import pandas as pd
@@ -12,6 +14,8 @@ load_dotenv()
 url = f"https://www.alphavantage.co/query?function=TREASURY_YIELD&interval=daily&maturity=3month&apikey={os.getenv("ALPHAVANTAGE_API_KEY")}"
 r = requests.get(url).json().get("data", [])
 df = pd.DataFrame(r)
+print(df.info())
+
 
 # data transform and cleaning
 df["date"] = pd.to_datetime(df["date"], errors="coerce")
@@ -28,13 +32,21 @@ print("Total records:", len(df))
 print("Successfully imported!")
 
 # Importing data to database
+is_mac = platform.system() == "Darwin"
+
+DB_USER = os.getenv("DB_USER", "postgres")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", 5432))
+DB_NAME = os.getenv("DB_NAME", "etf_analysis")
+
 db_url = URL.create(
     drivername="postgresql+psycopg2",
-    username="jigmisherpa",
-    password=None,
-    host="localhost",
-    port=5432,
-    database="etf_analysis"
+    username=getpass.getuser() if is_mac else DB_USER,
+    password=None if is_mac else DB_PASSWORD,
+    host=DB_HOST,
+    port=DB_PORT,
+    database=DB_NAME,
 )
 
 # Creating a SQLAlchemy engine
