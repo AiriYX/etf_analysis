@@ -20,7 +20,7 @@ from sqlalchemy.engine import URL
 db_url = URL.create(
     drivername="postgresql+psycopg2",
     username="postgres.ytregijgmlpihalrcgnk",
-    password="team1529SHENG",
+    password="",
     host="aws-2-us-east-1.pooler.supabase.com",
     port=5432,
     database="postgres",
