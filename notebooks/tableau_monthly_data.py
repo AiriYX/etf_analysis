@@ -9,6 +9,8 @@ across trading days in the first calendar month. Uninvested cash earns
 no interest. No t_bills_yield table is required.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sqlalchemy import create_engine
@@ -34,7 +36,7 @@ engine = create_engine(db_url)
 TOTAL_BUDGET = 10_000.0
 MAX_MONTHS = 24
 ASSETS = ["SPY", "QQQ"]
-OUTPUT_FILE = "investment_paths.csv"
+OUTPUT_FILE = Path(__file__).resolve().parent.parent / "data" / "investment_paths.csv"
 
 # ==========================================
 # 2. LOAD STOCK PRICE DATA ONLY
