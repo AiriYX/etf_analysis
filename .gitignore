@@ -25,3 +25,6 @@ dist/
 *.twbr
 ~*.twb*
 .~*
+
+# Generated datasets
+notebooks/results/
