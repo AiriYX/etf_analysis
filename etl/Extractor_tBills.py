@@ -4,7 +4,7 @@ import platform
 from dotenv import load_dotenv
 import requests
 import pandas as pd
-from sqlalchemy import Date, create_engine
+from sqlalchemy import Date, create_engine, inspect, text
 from sqlalchemy.engine import URL
 
 # loading data from .env into system environment
@@ -50,13 +50,18 @@ db_url = URL.create(
 )
 
 # Creating a SQLAlchemy engine
-engine = create_engine(db_url)
+# DATABASE_URL is set by docker-compose.yml
+engine = create_engine(os.getenv("DATABASE_URL") or db_url)
 
-df.to_sql(
-    name="t_bills_yield",
-    con=engine,
-    if_exists="replace",
-    index=False
-)
+# Replace the rows but keep the table, so its primary key (date, maturity) is not lost
+with engine.begin() as connection:
+    if inspect(connection).has_table("t_bills_yield"):
+        connection.execute(text("DELETE FROM t_bills_yield"))
+    df.to_sql(
+        name="t_bills_yield",
+        con=connection,
+        if_exists="append",
+        index=False
+    )
 
 print(f"Successfully saved {len(df)} rows to PostgreSQL!")

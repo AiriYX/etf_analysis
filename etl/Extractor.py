@@ -3,6 +3,7 @@ import pandas as pd
 from sqlalchemy import create_engine, URL
 from sqlalchemy.dialects.postgresql import insert
 import getpass
+import os
 import platform
 
 #get the require data from yahoo finance api
@@ -12,7 +13,8 @@ data = yf.download(
     start="1999-01-01",
     interval="1d",
     auto_adjust=False,
-    group_by="ticker"
+    group_by="ticker",
+    threads=False #one at a time: parallel downloads sometimes dropped a ticker
 )
 if data.empty:
     raise RuntimeError("No data downloaded!")
@@ -33,9 +35,14 @@ df.index.name = "Date"
 df = df.reset_index()
 df = df.dropna(subset=["Close"])
 
+missing = set(tickers) - set(df["Ticker"])
+if missing:
+    raise RuntimeError(f"No data for {sorted(missing)}. Nothing was saved, please run again.")
+
 #import data to the database
 DB_USER = "postgres"
-DB_PASSWORD = input("Enter DB password: ")
+DATABASE_URL = os.getenv("DATABASE_URL") #set by docker-compose.yml, so Docker never asks for a password
+DB_PASSWORD = None if DATABASE_URL else input("Enter DB password: ")
 DB_HOST = "localhost"
 DB_PORT = 5432
 DB_NAME = "etf_analysis"
@@ -51,7 +58,7 @@ db_url = URL.create(
     database=DB_NAME
 )
 
-engine = create_engine(db_url)
+engine = create_engine(DATABASE_URL or db_url)
 
 df.columns = [
     str(col).lower().replace(" ", "_")

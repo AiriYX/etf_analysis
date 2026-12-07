@@ -74,6 +74,20 @@ ALPHAVANTAGE_API_KEY=
 | `python etl/Extractor_tBills.py` | Loads 3-month Treasury yields |
 | `python etl/load_extra_prices.py` | Loads the extra funds and stocks for the Outcome Dashboard into Supabase |
 
+## Run it with Docker
+
+Install Docker Desktop, then run this in the main folder:
+
+```bash
+docker compose up --build
+```
+
+It starts a local PostgreSQL database, creates the tables and loads SPY, QQQ and VIX prices. Treasury yields load too if `ALPHAVANTAGE_API_KEY` is in `.env`. It does not touch Supabase.
+
+Connect at `localhost`, port `5433`. The database, user and password are all `etf_analysis`.
+
+To stop it, run `docker compose down`. Your data is kept.
+
 ## Team
 
 | Workstream | Python | Tableau |
