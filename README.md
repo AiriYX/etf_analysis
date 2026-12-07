@@ -1,0 +1,84 @@
+# Buy the Fear?
+
+**Should investors wait for the VIX (the market's "fear index") to fall before investing?**
+
+CSC 46000 term project, Fall 2026. We compare SPY and QQQ using market data from 1999 to today.
+
+## What we found so far
+
+**Waiting did not pay off on average.** We compared investing $50,000 right away with waiting up to 12 months for the VIX to fall below a chosen level, then holding until year 10.
+
+| 100% SPY, average after 10 years | Invest now | Wait | Waiting won on |
+|---|---|---|---|
+| VIX below 15 | $130,639 | $128,447 | 22% of start dates |
+| VIX below 20 | $130,639 | $127,094 | 8% of start dates |
+| VIX below 25 | $130,639 | $129,364 | 4% of start dates |
+
+These use 214 monthly start dates, with cash earning 0% while waiting. Adding Treasury bill interest did not change the conclusion. Source: [vix_entry_timing.ipynb](notebooks/vix_entry_timing.ipynb).
+
+The start dates overlap, so they are not independent tests. Past results do not predict future returns, and this is not financial advice.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Yahoo Finance<br/>SPY, QQQ, VIX] --> B[etl/<br/>Python loaders]
+    T[Alpha Vantage<br/>Treasury yields] --> B
+    B --> C[(Supabase<br/>PostgreSQL)]
+    C --> D[notebooks/<br/>Analysis]
+    C --> E[tableau/<br/>VIX dashboards, live]
+    D --> F[Lump sum vs. periodic<br/>dashboard]
+```
+
+## What's in each folder
+
+| Folder | What it holds |
+|---|---|
+| [etl/](etl) | Table schema and the scripts that download prices and Treasury yields |
+| [notebooks/](notebooks) | Lump sum vs. periodic analysis, VIX entry timing, and the script that prepares Tableau data |
+| [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards) and `investment_growth.twbx` (lump sum vs. periodic) |
+| [data/](data) | Generated CSV behind the lump sum vs. periodic dashboard |
+| [docs/archive/](docs/archive) | Early planning documents from a previous project idea |
+
+## Open the dashboards
+
+1. Install Tableau Desktop.
+2. Open `tableau/etf_analysis.twb` and enter the Supabase password (ask team lead).
+3. Start with these two tabs:
+   - **Outcome Dashboard:** pick a fund or stock, VIX level, amount and holding period to see what happened historically.
+   - **Should I Wait?:** compare investing now with waiting for the VIX to fall.
+
+`tableau/investment_growth.twbx` opens without a password.
+
+## Run the code
+
+```bash
+pip install -r requirement.txt
+```
+
+Create a file named `.env` in the main folder. It is ignored by Git; never commit it.
+
+```
+SUPABASE_DB_URL=postgresql://USER:PASSWORD@HOST:5432/postgres
+DB_USER=
+DB_PASSWORD=
+DB_HOST=
+DB_PORT=5432
+DB_NAME=postgres
+ALPHAVANTAGE_API_KEY=
+```
+
+| Script | What it does |
+|---|---|
+| `python etl/Extractor.py` | Loads SPY, QQQ and VIX prices into a local PostgreSQL database |
+| `python etl/Extractor_tBills.py` | Loads 3-month Treasury yields |
+| `python etl/load_extra_prices.py` | Loads the extra funds and stocks for the Outcome Dashboard into Supabase |
+
+## Team
+
+| Workstream | Python | Tableau |
+|---|---|---|
+| 1. Lump sum vs. periodic | J.S. | B.C. |
+| 2. VIX and entry timing | E.F. | A.W. |
+| 3. Portfolio returns and risk | S. | A. |
+| A/B testing | E.F. | |
