@@ -36,7 +36,7 @@ flowchart LR
 |---|---|
 | [etl/](etl) | Table schema and the scripts that download prices and Treasury yields |
 | [notebooks/](notebooks) | Lump sum vs. periodic analysis, VIX entry timing, and the script that prepares Tableau data |
-| [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards) and `investment_growth.twbx` (lump sum vs. periodic) |
+| [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards), `portfolio_risk.twb` (portfolio risk) and `Lumpsum_periodic_compare.twbx` (lump sum vs. periodic) |
 | [web/](web) | Project website. Double-click `web/index.html` to open it |
 | [data/](data) | Generated CSV behind the lump sum vs. periodic dashboard |
 | [docs/archive/](docs/archive) | Early planning documents from a previous project idea |
@@ -49,7 +49,7 @@ flowchart LR
    - **Outcome Dashboard:** pick a fund or stock, VIX level, amount and holding period to see what happened historically.
    - **Should I Wait?:** compare investing now with waiting for the VIX to fall.
 
-`tableau/investment_growth.twbx` opens without a password.
+`tableau/Lumpsum_periodic_compare.twbx` opens without a password.
 
 ## Run the code
 
