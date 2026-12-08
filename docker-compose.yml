@@ -24,7 +24,10 @@ services:
   etl:
     build: .
     environment:
-      DATABASE_URL: postgresql+psycopg2://etf_analysis:etf_analysis@db:5432/etf_analysis
+      DB_HOST: db
+      DB_USER: etf_analysis
+      DB_PASSWORD: etf_analysis
+      DB_NAME: etf_analysis
       ALPHAVANTAGE_API_KEY: ${ALPHAVANTAGE_API_KEY:-}
     depends_on:
       db:
