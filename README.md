@@ -37,6 +37,7 @@ flowchart LR
 | [etl/](etl) | Table schema and the scripts that download prices and Treasury yields |
 | [notebooks/](notebooks) | Lump sum vs. periodic analysis, VIX entry timing, and the script that prepares Tableau data |
 | [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards), `portfolio_risk.twb` (portfolio risk) and `Lumpsum_periodic_compare.twbx` (lump sum vs. periodic) |
+| [web/](web) | Project website. Double-click `web/index.html` to open it |
 | [data/](data) | Generated CSV behind the lump sum vs. periodic dashboard |
 | [docs/archive/](docs/archive) | Early planning documents from a previous project idea |
 

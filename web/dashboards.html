@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboards | Buy the Fear?</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 21h6l4-7 4 11 5-21 4 17h5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Buy the Fear?</a>
+    <nav aria-label="Pages">
+      <a href="index.html">Home</a>
+      <a href="dashboards.html" aria-current="page">Dashboards</a>
+    </nav>
+  </div>
+</header>
+
+<main class="dash">
+  <div class="band"><div class="wrap">
+  <h1>Dashboards</h1>
+  <div class="tabs" role="tablist" aria-label="Dashboards">
+    <button role="tab" id="tab-pick" aria-controls="panel">Pick a day</button>
+    <button role="tab" id="tab-wait" aria-controls="panel">Now or wait?</button>
+    <button role="tab" id="tab-outcome" aria-controls="panel">What if it's scary?</button>
+    <button role="tab" id="tab-growth" aria-controls="panel">All at once?</button>
+    <button role="tab" id="tab-risk" aria-controls="panel">How bad can it get?</button>
+  </div>
+  </div></div>
+  <div class="wrap">
+  <div id="panel" role="tabpanel" tabindex="-1">
+    <div class="top">
+      <div><h2 id="title"></h2><p class="by" id="by"></p></div>
+      <div class="switch" role="group" aria-label="View">
+        <button id="view-web">Interactive</button>
+        <button id="view-tableau">Tableau</button>
+      </div>
+    </div>
+    <div id="web">
+      <div class="board">
+        <div class="controls" id="controls"></div>
+        <div class="plot">
+          <p class="result" id="result" aria-live="polite"></p>
+          <div class="legend" id="legend"></div>
+          <div id="chart"></div>
+        </div>
+        <dl class="facts" id="facts"></dl>
+      </div>
+      <details><summary>Show the numbers</summary><div class="scroll"><table id="table"></table></div></details>
+      <p class="note" id="note"></p>
+    </div>
+    <div id="tableau" hidden></div>
+  </div>
+  </div>
+</main>
+
+
+<footer><div class="wrap">
+  <p>Group 1529, CSC 46000. <span id="through"></span> Past results do not predict the future. Not financial advice.</p>
+  <a href="https://github.com/AiriYX/etf_analysis">Code on GitHub</a>
+</div></footer>
+<div id="tip" hidden></div>
+<script src="data.js"></script>
+<script src="dashboards.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
