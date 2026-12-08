@@ -54,8 +54,9 @@ a { color: var(--brand); }
 .asked a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 
 .found { background: var(--brand); color: #fff; padding-block: 72px; }
-.found dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; margin-top: 24px; }
+.found dl { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; margin-top: 24px; }
 .found dt { font: 500 40px/1.2 var(--serif); color: #f4c552; }
+.found dt span { display: block; font: 400 18px/1.5 var(--sans); color: #fff; }
 .found dd { color: var(--tint); margin-top: 6px; }
 .end { border-top: 1px solid #ffffff40; margin-top: 48px; padding-top: 40px; }
 .end p { font: 400 clamp(20px, 2vw, 25px)/1.4 var(--serif); max-width: 36em; margin-top: 14px; text-wrap: pretty; }
