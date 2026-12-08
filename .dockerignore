@@ -1,0 +1,5 @@
+# Send only what the image needs. Keeps .env and passwords out of the image.
+*
+!requirement.txt
+!etl/
+**/__pycache__
