@@ -22,14 +22,15 @@ function drawVix() {
   root.append(hair, hit);
   box.replaceChildren(root);
 }
-// Results for $50,000, from the same data as the dashboards.
-const ten = D.outcome["SPY|120"], now = D.wait["15|SPY|All start dates"], drop = mix => pct(D.risk.find(r => r.mix === mix && r.hold === 120 && r.mood === "All").drop);
+// The four answers, from the same data as the dashboards.
+const ten = D.outcome["SPY|120"], now = D.wait["15|SPY|All start dates"];
+const gained = months => { const g = Object.values(D.outcome["SPY|" + months]); return pct(g.reduce((s, v) => s + v.won * v.n, 0) / g.reduce((s, v) => s + v.n, 0)); };
 $("found").replaceChildren(...[
-  [usd(ten["High VIX"].mid * 5e4), `is what $50,000 in SPY typically became in 10 years when bought on a high-fear day. On a calm day, it was ${usd(ten["Low VIX"].mid * 5e4)}.`],
-  [pct(now.won), `of the time, waiting for calm came out ahead. On average, it ended with ${usd((now.nowEnd - now.waitEnd) * 5e4)} less.`],
-  ["72%", "of the time, investing all at once beat spreading it over 12 months."],
-  [drop("100% SPY"), `or more is how far SPY fell in the worst 1 in 20 simulations. For QQQ, it was ${drop("100% QQQ")}.`],
-].map(([number, text]) => el("div", {}, el("dt", {}, number), el("dd", {}, text))));
+  ["When should you invest?", "Now", `Waiting for calm came out ahead only ${pct(now.won)} of the time.`],
+  ["All at once or spread out?", "All at once", "It beat 12 monthly payments 72% of the time, in a 60/40 mix of SPY and QQQ held for 10 years."],
+  ["How long should you hold?", "10 years", `SPY made money ${gained(120)} of the time after 10 years, and ${gained(12)} after 1 year.`],
+  ["Does the VIX matter?", "Yes, but don't wait on it", `$50,000 in SPY typically became ${usd(ten["High VIX"].mid * 5e4)} in 10 years from a high-fear day, and ${usd(ten["Low VIX"].mid * 5e4)} from a calm one.`],
+].map(([question, answer, why]) => el("div", {}, el("dt", {}, el("span", {}, question), answer), el("dd", {}, why))));
 $("through").textContent = `Prices through ${new Date(D.through + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
 drawVix();
 let width = innerWidth;
