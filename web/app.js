@@ -34,6 +34,7 @@ function table(head, rows) {
 const facts = list => $("facts").replaceChildren(...list.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
 
 const VIEWS = {
+  pick: { title: "What if you had invested on any day in history?", note: "", controls: [], tableauOnly: true },
   wait: {
     title: "Invest now, or wait for the VIX to fall?",
     controls: [["limit", "Wait until VIX is below", [["15", "15"], ["20", "20"], ["25", "25"]]], ["mix", "Portfolio", MIXES],
@@ -123,7 +124,7 @@ function drawTableau(id) {
   box.replaceChildren(card);
 }
 
-let tab = "wait", view = "web";
+let tab = "pick", view = "web";
 function controls() {
   const money = el("input", { type: "text", inputMode: "numeric", value: usd(state.amount) });
   money.addEventListener("input", () => { const v = +money.value.replace(/[^\d.]/g, ""); if (v > 0 && v <= 1e8) { state.amount = v; draw(); } });
@@ -137,6 +138,9 @@ function controls() {
 }
 function draw() {
   hideTip();
+  const only = VIEWS[tab].tableauOnly;
+  document.querySelector(".switch").hidden = !!only;
+  if (only) { $("web").hidden = true; $("tableau").hidden = false; drawTableau(tab); return; }
   $("web").hidden = view !== "web"; $("tableau").hidden = view === "web";
   $("view-web").setAttribute("aria-pressed", view === "web"); $("view-tableau").setAttribute("aria-pressed", view !== "web");
   view === "web" ? VIEWS[tab].draw(state.amount) : drawTableau(tab);
@@ -160,13 +164,14 @@ $("view-tableau").onclick = () => { view = "tableau"; draw(); };
 
 const base = D.wait["15|SPY|All start dates"], risk = D.risk.find(r => r.mix === "100% SPY" && r.hold === 120 && r.mood === "All"), ten = D.outcome["SPY|120"];
 for (const [id, text] of Object.entries({
+  pick: "Click a day and see",
   wait: `Waiting cost ${usd((base.nowEnd - base.waitEnd) * 5e4)}`,
-  outcome: `High fear ${short(ten["High VIX"].mid * 5e4)}, calm ${short(ten["Low VIX"].mid * 5e4)}`,
-  growth: "All at once won 72% of the time",
+  outcome: `High fear became ${short(ten["High VIX"].mid * 5e4)}`,
+  growth: "Yes, 72% of the time",
   risk: `1 in 20 simulations fell ${pct(risk.drop)}+`,
 })) $("tab-" + id).append(el("small", {}, text));
 $("through").textContent = `Prices through ${new Date(D.through + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
-const asked = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "wait";
+const asked = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "pick";
 addEventListener("hashchange", () => open(asked()));
 open(asked());
 let width = innerWidth;
