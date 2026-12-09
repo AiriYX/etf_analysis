@@ -1,7 +1,7 @@
 """Update the website's numbers from Supabase: python web/refresh.py
 
 Runs the same SQL that is inside tableau/etf_analysis.twb, so the website and the
-Tableau dashboards always agree. Only reads the database. Writes web/data.js.
+Tableau dashboards always agree. Only reads the database. Writes web/data/market.js.
 Needs SUPABASE_DB_URL in .env.
 """
 import csv
@@ -97,7 +97,7 @@ with open(ROOT / "data" / "investment_paths.csv", newline="") as f:
 out["growth"] = {k: [[v[s][m] for m in sorted(v[s])] for s in ("Lump Sum", "Spread Over One Month")] for k, v in growth.items()}
 
 if len(out["risk"]) != 64 or any(len(v["now"]) != 121 for v in out["wait"].values()):
-    raise SystemExit("Some results are missing; data.js was not changed.")
-target = Path(__file__).with_name("data.js")
+    raise SystemExit("Some results are missing; data/market.js was not changed.")
+target = Path(__file__).parent / "data" / "market.js"
 target.write_text("// Made by web/refresh.py. Do not edit by hand.\nwindow.DATA = " + json.dumps(out, separators=(",", ":")) + ";\n")
 print(f"Saved {target.name} ({target.stat().st_size // 1024} KB), prices through {out['through']}")

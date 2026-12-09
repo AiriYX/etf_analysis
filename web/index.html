@@ -5,76 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Buy the Fear?</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="bar">
-  <div class="wrap">
-    <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 21h6l4-7 4 11 5-21 4 17h5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Buy the Fear?</a>
-    <nav aria-label="Pages">
-      <a href="index.html" aria-current="page">Home</a>
-      <a href="dashboards.html">Dashboards</a>
-    </nav>
-  </div>
-</header>
+<header class="bar" data-page="home"></header>
 
 <main>
 <section class="hero">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Buy the Fear?</p>
+      <h1>When the market <em>panics</em>, should you buy?</h1>
+      <p class="lead">27 years of prices and the VIX fear index, tested.</p>
+      <div class="actions">
+        <a class="button" href="forecast.html">▶ Run the simulator</a>
+        <a class="button ghost" href="dashboards.html">Open dashboards</a>
+      </div>
+    </div>
+    <figure class="vixcard">
+      <figcaption>The VIX fear index, 1999 to today</figcaption>
+      <div id="vix"></div>
+    </figure>
+  </div>
+  <div class="wrap"><div class="stats" id="stats"></div></div>
+</section>
+
+<section class="block found">
   <div class="wrap">
-    <h1>When the market panics, should you buy?</h1>
-    <p>We used 27 years of market data to find out whether scary days are good days to invest.</p>
-    <a class="button" href="dashboards.html">See the dashboards</a>
+    <p class="kicker dark">The answer</p>
+    <h2>Five questions, five answers</h2>
+    <dl id="found"></dl>
   </div>
 </section>
 
-<section class="work wrap" id="work">
-  <h2>What we did</h2>
-  <ol>
-    <li><h3>Collected</h3><p>Daily prices for 16 funds and stocks, the VIX, and Treasury yields.</p></li>
-    <li><h3>Stored</h3><p>Python cleans the data and saves it in one shared PostgreSQL database.</p></li>
-    <li><h3>Tested</h3><p>We replayed hundreds of past start dates and ran 10,000 simulations.</p></li>
-    <li><h3>Built</h3><p>Tableau dashboards and this website, so anyone can try the results.</p></li>
-  </ol>
-</section>
-
-<section class="meter wrap">
-  <h2>How we measured fear</h2>
-  <p>The VIX shows how big a swing investors expect in the stock market. Below 15 is calm. Above 30 is fear.</p>
-  <div id="vix"></div>
-</section>
-
-<section class="asked wrap">
-  <h2>What we asked</h2>
-  <ul>
-    <li><a href="dashboards.html#pick">What if you had invested on any day in history?</a></li>
-    <li><a href="dashboards.html#wait">Should you invest now, or wait for calm?</a></li>
-    <li><a href="dashboards.html#outcome">What happened to people who bought when it was scary?</a></li>
-    <li><a href="dashboards.html#growth">Is it better to invest all at once, or spread it out?</a></li>
-    <li><a href="dashboards.html#risk">How bad can it get?</a></li>
-  </ul>
-</section>
-
-<section class="found">
+<section class="block">
   <div class="wrap">
-    <h2>What we found</h2>
-    <dl id="found"></dl>
-    <div class="end">
-      <h2>So, should you buy the fear?</h2>
-      <p>If you are a beginner, fear alone is not a reason to stay out. Start with a broad fund like SPY, and only invest money you can leave for 10 years. It could drop by half along the way. If that would make you sell, spread it over 12 months.</p>
-      <p class="but">High-fear days come from only a few crises, and the gap between investing now and waiting is small enough to be chance. This is what happened before, not a promise.</p>
+    <div class="products">
+      <a class="product dark" href="forecast.html">
+        <p class="kicker">AI simulator</p>
+        <h3>Play out 1,000 futures to 2031</h3>
+        <p>Matches today's VIX to its closest look-alike months.</p>
+        <span>Run it →</span>
+      </a>
+      <a class="product" href="dashboards.html">
+        <p class="kicker dark">Dashboards</p>
+        <h3>Five live Tableau dashboards</h3>
+        <ul class="minifolders"><li>Pick a Day</li><li>Should I Wait?</li><li>Fear level</li><li>All at once?</li><li>How bad?</li></ul>
+        <span>Open →</span>
+      </a>
     </div>
   </div>
 </section>
 </main>
 
-
-<footer><div class="wrap">
-  <p>Group 1529, CSC 46000. <span id="through"></span> Past results do not predict the future. Not financial advice.</p>
-  <a href="https://github.com/AiriYX/etf_analysis">Code on GitHub</a>
-</div></footer>
-<div id="tip" hidden></div>
-<script src="data.js"></script>
-<script src="charts.js"></script>
-<script src="home.js"></script>
+<script src="data/market.js"></script>
+<script src="data/forecast.js"></script>
+<script src="js/core.js"></script>
+<script src="js/components.js"></script>
+<script src="js/pages/home.js"></script>
 </body>
 </html>

@@ -39,7 +39,7 @@ const VIEWS = {
     title: "Invest now, or wait for the VIX to fall?",
     controls: [["limit", "Wait until VIX is below", [["15", "15"], ["20", "20"], ["25", "25"]]], ["mix", "Portfolio", MIXES],
       ["shown", "Start dates", [["All start dates", "All start dates"], ["Had to wait", "Only when you had to wait"]]]],
-    note: "Average of monthly start dates since 1999, held to year 10. Waits are capped at 12 months and cash earns 0%. Start dates overlap.",
+    note: "Monthly starts since 1999 · 10-year hold · wait capped at 12 months.",
     draw(a) {
       const r = D.wait[`${state.limit}|${state.mix}|${state.shown}`], gap = (r.nowEnd - r.waitEnd) * a;
       rich($("result"), `After 10 years, waiting left you with **${usd(Math.abs(gap))} ${gap >= 0 ? "less" : "more"}** on average.`);
@@ -50,7 +50,7 @@ const VIEWS = {
   outcome: {
     title: "What happened to people who bought when it was scary?",
     controls: [["ticker", "Fund or stock", D.tickers], ["hold", "Hold for", HOLDS]],
-    note: "Typical means the median. Low VIX is under 15, medium is 15 to 30 and high is over 30 on the day you invest. Bad and good cases are the 10th and 90th percentiles. High-VIX days cluster around a few crises, so they are not independent tests.",
+    note: "Low VIX < 15 · High VIX > 30 · bad/good = 10th/90th percentile.",
     draw(a) {
       const r = D.outcome[`${state.ticker}|${state.hold}`], hi = r["High VIX"], lo = r["Low VIX"], name = D.tickers.find(t => t[0] === state.ticker)[1];
       rich($("result"), `${usd(a)} in ${name} typically became **${usd(hi.mid * a)}** when bought on a high-fear day, and **${usd(lo.mid * a)}** on a calm one.`);
@@ -62,7 +62,7 @@ const VIEWS = {
   growth: {
     title: "All at once, or spread it out?",
     controls: [["asset", "Fund", [["SPY", "S&P 500 (SPY)"], ["QQQ", "Nasdaq-100 (QQQ)"]]], ["start", "Start month", STARTS.map(s => [s, monthName(s)])], ["keep", "Hold for", [["6", "6 months"], ["12", "12 months"], ["24", "24 months"]]]],
-    note: "The chart spreads the money across the trading days of the first month. The 72% comes from a separate, longer test: a 60/40 SPY and QQQ mix, 12 monthly payments, 10 years, 212 overlapping start months.",
+    note: "72% = 60/40 SPY/QQQ, 12 payments, 10 years, 212 start months.",
     draw(a) {
       const start = D.growth[`${state.asset}|${state.start}`] ? state.start : STARTS.find(s => s.slice(0, 7) === state.start.slice(0, 7) && D.growth[`${state.asset}|${s}`]);
       const m = +state.keep, pair = start && D.growth[`${state.asset}|${start}`];
@@ -80,7 +80,7 @@ const VIEWS = {
   risk: {
     title: "How bad can it get?",
     controls: [["years", "Hold for", [[6, "6 months"], [12, "1 year"], [24, "2 years"], [120, "10 years"]]], ["mood", "Market when you start", [["All", "Any"], ["Calm", "Calm (VIX under 15)"], ["Normal", "Normal (15 to 30)"], ["Fear", "Fear (over 30)"]]]],
-    note: "10,000 simulated paths built from six-month blocks of real returns since 1999. Bad and good cases are the 5th and 95th percentiles. A drop is measured from the highest month-end value to the lowest after it.",
+    note: "10,000 simulations from real returns since 1999 · 5th/95th percentile.",
     draw(a) {
       const names = { "100% SPY": "All SPY", "100% QQQ": "All QQQ", "60% SPY / 40% QQQ": "60 SPY / 40 QQQ", "50% SPY / 50% QQQ": "50 SPY / 50 QQQ" };
       const rows = MIXES.map(([, name]) => ({ name, ...D.risk.find(r => names[r.mix] === name && r.hold === +state.years && r.mood === state.mood) }));
@@ -94,42 +94,22 @@ const VIEWS = {
   },
 };
 
-// Tableau hides text that does not fit ("####"), so give it a wide page and shrink that to fit.
-function fitTableau() {
-  const frame = document.querySelector(".frame");
-  if (!frame) return;
-  const wide = 1440, tall = 860, scale = Math.min(1, frame.clientWidth / wide);
-  Object.assign(frame.firstChild.style, { width: Math.max(wide, frame.clientWidth) + "px", height: tall + "px", transform: `scale(${scale})` });
-  frame.style.height = tall * scale + "px";
-}
-// Turns a normal Tableau Public page address into one that can be embedded.
-function embedUrl(link) {
-  let u;
-  try { u = new URL(link); } catch { return null; }
-  if (u.protocol !== "https:" || !/(^|\.)tableau(usercontent)?\.com$/.test(u.hostname)) return null;
-  const page = u.pathname.match(/\/viz\/([^/]+)\/([^/]+)/);
-  if (page) u.pathname = `/views/${page[1]}/${page[2]}`;
-  return `${u.origin}${u.pathname}?:embed=y&:showVizHome=no&:tabs=no&:toolbar=bottom`;
-}
 function drawTableau(id) {
   const info = window.DASHBOARDS[id], src = info.tableau && embedUrl(info.tableau), box = $("tableau");
   if (src) {
-    if (box.querySelector("iframe")?.src !== new URL(src).href) box.replaceChildren(el("div", { className: "frame" }, el("iframe", { src, title: VIEWS[id].title, allowFullscreen: true })), el("a", { href: info.tableau, target: "_blank", rel: "noopener" }, "Open in Tableau Public"));
+    if (box.querySelector("iframe")?.src !== new URL(src).href) box.replaceChildren(tableauFrame(src, VIEWS[id].title), el("a", { href: info.tableau, target: "_blank", rel: "noopener" }, "Open in Tableau Public"));
     fitTableau();
     return;
   }
   const card = el("div", { className: "empty" }, el("h3", {}, info.tableau ? "This Tableau link doesn't work" : "Tableau view not linked yet"),
-    el("p", {}, `Dashboard owner: ${info.owner} Paste the Tableau Public address into web/dashboards.js to show it here.`));
+    el("p", {}, `Dashboard owner: ${info.owner} Paste the Tableau Public address into web/data/dashboards.js to show it here.`));
   if (info.file) card.append(el("a", { href: "https://github.com/AiriYX/etf_analysis/blob/main/tableau/" + info.file, target: "_blank", rel: "noopener" }, "Get the Tableau workbook"));
   box.replaceChildren(card);
 }
 
 let tab = "pick", view = "web";
 function controls() {
-  const money = el("input", { type: "text", inputMode: "numeric", value: usd(state.amount) });
-  money.addEventListener("input", () => { const v = +money.value.replace(/[^\d.]/g, ""); if (v > 0 && v <= 1e8) { state.amount = v; draw(); } });
-  money.addEventListener("blur", () => { money.value = usd(state.amount); });
-  $("controls").replaceChildren(el("label", {}, "Amount", money), ...VIEWS[tab].controls.map(([name, label, options]) => {
+  $("controls").replaceChildren(amountInput(state.amount, v => { state.amount = v; draw(); }, true), ...VIEWS[tab].controls.map(([name, label, options]) => {
     const select = el("select", {}, ...options.map(([value, text]) => el("option", { value }, text)));
     select.value = state[name];
     select.addEventListener("change", () => { state[name] = select.value; draw(); });
@@ -170,9 +150,7 @@ for (const [id, text] of Object.entries({
   growth: "Yes, 72% of the time",
   risk: `1 in 20 simulations fell ${pct(risk.drop)}+`,
 })) $("tab-" + id).append(el("small", {}, text));
-$("through").textContent = `Prices through ${new Date(D.through + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`;
 const asked = () => VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "pick";
 addEventListener("hashchange", () => open(asked()));
 open(asked());
-let width = innerWidth;
-addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); fitTableau(); } });
+onWidthChange(() => { draw(); fitTableau(); });

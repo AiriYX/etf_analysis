@@ -28,3 +28,9 @@ dist/
 
 # Generated datasets
 notebooks/results/
+
+# Tableau extracts (large, rebuilt from the database)
+*.hyper
+
+# macOS
+.DS_Store

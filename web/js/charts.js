@@ -1,47 +1,8 @@
-// Shared helpers and charts for both pages.
 "use strict";
-const D = window.DATA, $ = id => document.getElementById(id);
+// Chart components: a line chart with hover and a bad-to-good range chart. Need core.js.
 const COLOR = { high: "var(--high)", medium: "var(--medium)", low: "var(--low)", now: "var(--now)", later: "var(--later)" };
-const usd = v => "$" + Math.round(v).toLocaleString("en-US");
-const short = v => v >= 1e6 ? "$" + +(v / 1e6).toFixed(2) + "M" : v >= 1e4 ? "$" + +(v / 1e3).toFixed(1) + "K" : usd(v);
-const pct = v => Math.round(v * 100) + "%";
-const span = m => m < 12 ? m + " months" : m === 12 ? "1 year" : m / 12 + " years";
-const monthName = d => new Date(d.slice(0, 7) + "-15T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-function el(tag, attrs = {}, ...kids) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) k in node ? node[k] = v : node.setAttribute(k, v);
-  node.append(...kids);
-  return node;
-}
-function svg(tag, attrs = {}, text) {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) k === "style" ? node.style.cssText = v : node.setAttribute(k, v);
-  if (text != null) node.textContent = text;
-  return node;
-}
-const key = s => el("span", { className: "key" + (s.dash ? " dash" : ""), style: `border-color:${s.color}` });
-// "Plain **bold** plain" to text and <b>, without innerHTML
-const rich = (node, str) => node.replaceChildren(...str.split("**").map((t, i) => i % 2 ? el("b", {}, t) : t));
-
-function ticks(lo, hi, count) {
-  const raw = (hi - lo) / count, p = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map(n => n * p).find(n => n >= raw);
-  const out = [];
-  for (let v = Math.floor(lo / step) * step; v < hi + step * .999; v += step) out.push(+v.toFixed(6));
-  return out;
-}
-function showTip(e, head, rows) {
-  const tip = $("tip");
-  tip.replaceChildren(el("div", {}, head), ...rows.map(r => el("div", {}, ...(r.color ? [key(r)] : []), el("b", {}, r.value), r.name)));
-  tip.hidden = false;
-  const w = tip.offsetWidth, x = e.clientX + 18 + w > innerWidth ? e.clientX - w - 18 : e.clientX + 18;
-  tip.style.left = Math.max(8, x) + "px";
-  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + "px";
-}
-const hideTip = () => { $("tip").hidden = true; };
-
-function lineChart(box, { series, xTicks, head, fmt, full = fmt, height = 330, limit, marks = [], range, label, near = () => {} }) {
+function lineChart(box, { series, xTicks, head, fmt, full = fmt, height = document.querySelector(".dash") ? Math.max(330, Math.min(640, innerHeight - 400)) : 330, limit, marks = [], range, label, near = () => {} }) {
   const W = box.clientWidth, n = series[0].values.length, L = 58, R = 14, T = 16, B = 34;
   const all = series.flatMap(s => s.values), ys = range || ticks(Math.min(...all), Math.max(...all), 5);
   const lo = ys[0], hi = ys.at(-1);
@@ -81,7 +42,7 @@ function rangeChart(box, rows, amount, label) {
   rows.forEach((r, i) => {
     const cy = T + i * row + 46, mid = x(r.mid * amount);
     root.append(svg("text", { x: 0, y: small ? cy - 26 : cy + 5, class: "strong" }, r.name),
-      svg("rect", { x: x(r.low * amount), y: cy - 7, width: x(r.high * amount) - x(r.low * amount), height: 14, rx: 4, style: "fill:var(--range)" }),
+      svg("rect", { x: x(r.low * amount), y: cy - 7, width: x(r.high * amount) - x(r.low * amount), height: 14, rx: 4, style: `fill:${r.fill || "var(--range)"}` }),
       svg("circle", { cx: mid, cy, r: 8, style: "fill:var(--accent);stroke:var(--back);stroke-width:2" }),
       svg("text", { x: mid, y: cy - 16, "text-anchor": "middle", class: "strong" }, small ? "" : usd(r.mid * amount)));
     const hit = svg("rect", { x: 0, y: T + i * row, width: W, height: row, fill: "transparent" });
