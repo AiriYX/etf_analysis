@@ -138,11 +138,12 @@ $("run").onclick = runSim;
 
 // Line chart of each month's forecast against what happened.
 function testChart(box) {
-  const rows = F.test[st.h], i0 = st.fund === "SPY" ? 2 : 5, W = box.clientWidth, height = 380, L = 56, R = 12, T = 12, B = 32;
+  const rows = F.test[st.h], i0 = st.fund === "SPY" ? 2 : 5, W = box.clientWidth, height = 396, L = 56, R = 12, T = 30, B = 32;
   const m = rows.map(r => r[i0]), b = rows.map(r => r[i0 + 1]), real = rows.map(r => r[i0 + 2]);
   const all = [...m.flat(), ...b.flat(), ...real].map(v => v - 1), ys = ticks(Math.min(...all), Math.max(...all), 5);
   const x = i => L + (W - L - R) * i / (rows.length - 1), y = v => T + (height - T - B) * (1 - (v - 1 - ys[0]) / (ys.at(-1) - ys[0]));
   const root = svg("svg", { viewBox: `0 0 ${W} ${height}`, height, role: "img", "aria-label": `Each month's ${hName(st.h)} forecast for ${st.fund} next to the real result` });
+  root.append(svg("text", { x: L, y: 12, class: "axis-title" }, `${st.fund} return ${hName(st.h)} later, by start month`));
   for (const v of ys) root.append(svg("line", { x1: L, x2: W - R, y1: y(v + 1), y2: y(v + 1), style: `stroke:${v === 0 ? "var(--edge)" : "var(--line)"}` }),
     svg("text", { x: L - 8, y: y(v + 1) + 5, "text-anchor": "end" }, (v > 0 ? "+" : "") + Math.round(v * 100) + "%"));
   const step = W < 700 ? 6 : 3;
@@ -197,7 +198,8 @@ function draw() {
   // Test on the past
   $("pick-test").replaceChildren(fundSeg(), hSeg());
   const v = F.score[st.h][st.fund];
-  rich($("test-result"), `Accuracy: AI **${pct(v.insideModel)}** · history **${pct(v.insideBase)}**`);
+  const hits = r => Math.round(r * v.n);
+  rich($("test-result"), `The real ${st.h}-year return landed inside the AI's range in **${hits(v.insideModel)} of ${v.n} months** (${pct(v.insideModel)}). History's range caught **${hits(v.insideBase)}** (${pct(v.insideBase)}).`);
   testChart($("test-chart"));
 }
 draw();

@@ -110,6 +110,7 @@ main.dash { padding-bottom: 48px; }
 #chart svg, .chart svg { display: block; width: 100%; overflow: visible; }
 svg text { fill: var(--soft); font: 15px var(--sans); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--back); stroke-width: 5px; stroke-linejoin: round; }
 svg text.strong { fill: var(--ink); font-weight: 600; }
+svg text.axis-title { font-size: 13px; fill: var(--soft); }
 .facts { grid-area: facts; align-content: start; display: grid; }
 .facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
 .facts dt { color: var(--soft); font-size: 16px; line-height: 1.3; }
