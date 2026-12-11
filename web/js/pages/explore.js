@@ -1,4 +1,5 @@
 "use strict";
+const D = window.DATA;
 const MIXES = [["SPY", "All SPY"], ["60-40", "60 SPY / 40 QQQ"], ["50-50", "50 SPY / 50 QQQ"], ["QQQ", "All QQQ"]];
 const HOLDS = [[12, "1 year"], [24, "2 years"], [60, "5 years"], [120, "10 years"]];
 const STARTS = Object.keys(D.growth).filter(k => k.startsWith("SPY|") && D.growth[k][0].length === 25).map(k => k.slice(4)).sort();
@@ -7,7 +8,7 @@ const monthHead = i => i === 0 ? "Start" : i % 12 ? `Month ${i}` : `Year ${i / 1
 
 const state = { amount: 50000, limit: "15", mix: "SPY", shown: "All start dates", ticker: "SPY", hold: "120", asset: "SPY", start: "2008-07-01", keep: "24", years: "120", mood: "All" };
 
-// Pointing at a line or its name makes it bold and fades the others. -1 means none.
+/** Draw lines with a legend. Pointing at a line or its name fades the others. */
 function drawLines(series, months, label, onLight = () => {}) {
   let lit = -1;
   const light = i => {
@@ -25,13 +26,10 @@ function drawLines(series, months, label, onLight = () => {}) {
     name.addEventListener("click", e => { if (e.pointerType === "touch") light(lit === i ? -1 : i); });
     return name;
   }));
-  lineChart($("chart"), { near: light, series, xTicks: yearTicks(months), head: monthHead, fmt: short, full: usd, label });
-  table(["", ...series.map(s => s.name)], series[0].values.map((_, i) => i).filter(i => months <= 24 || i % 12 === 0).map(i => [monthHead(i), ...series.map(s => usd(s.values[i]))]));
+  lineChart($("chart"), { near: light, series, xTicks: yearTicks(months), head: monthHead, format: short, formatFull: usd, label });
+  fillTable($("table"), ["", ...series.map(s => s.name)], series[0].values.map((_, i) => i).filter(i => months <= 24 || i % 12 === 0).map(i => [monthHead(i), ...series.map(s => usd(s.values[i]))]));
 }
-function table(head, rows) {
-  $("table").replaceChildren(el("thead", {}, el("tr", {}, ...head.map(h => el("th", { scope: "col" }, h)))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(c => el("td", {}, c))))));
-}
-const facts = list => $("facts").replaceChildren(...list.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
+const facts = list => statList($("facts"), list);
 
 const VIEWS = {
   pick: { title: "What if you had invested on any day in history?", note: "", controls: [], tableauOnly: true },
@@ -89,7 +87,7 @@ const VIEWS = {
       $("legend").replaceChildren(el("div", {}, "Bar: bad case to good case"), el("div", {}, "Dot: typical result"), el("div", {}, `Upright line: the ${usd(a)} you put in`));
       rangeChart($("chart"), rows, a, "Simulated ending values by portfolio");
       facts(rows.map(r => [r.name + ": bad-case drop", pct(r.drop)]));
-      table(["Portfolio", "Bad case", "Typical", "Good case", "Bad-case drop", "Sharpe ratio"], rows.map(r => [r.name, usd(r.low * a), usd(r.mid * a), usd(r.high * a), pct(r.drop), r.sharpe.toFixed(2)]));
+      fillTable($("table"), ["Portfolio", "Bad case", "Typical", "Good case", "Bad-case drop", "Sharpe ratio"], rows.map(r => [r.name, usd(r.low * a), usd(r.mid * a), usd(r.high * a), pct(r.drop), r.sharpe.toFixed(2)]));
     },
   },
 };
@@ -109,7 +107,7 @@ function drawTableau(id) {
 
 let tab = "pick", view = "web";
 function controls() {
-  $("controls").replaceChildren(amountInput(state.amount, v => { state.amount = v; draw(); }, true), ...VIEWS[tab].controls.map(([name, label, options]) => {
+  $("controls").replaceChildren(amountInput(state.amount, v => { state.amount = v; draw(); }, { live: true }), ...VIEWS[tab].controls.map(([name, label, options]) => {
     const select = el("select", {}, ...options.map(([value, text]) => el("option", { value }, text)));
     select.value = state[name];
     select.addEventListener("change", () => { state[name] = select.value; draw(); });

@@ -1,44 +1,39 @@
 "use strict";
-// Reusable UI components. Need core.js.
+const PAGES = [["home", "index.html", "Home"], ["explore", "dashboards.html", "Explore"], ["forecast", "forecast.html", "Forecast"], ["ask", "ask.html", "Ask AI"]];
 
-// Site header with the page nav. Put <header class="bar" data-page="home|explore|forecast"></header> in the page.
-const PAGES = [["home", "index.html", "Home"], ["explore", "dashboards.html", "Explore"], ["forecast", "forecast.html", "AI forecast"]];
 function siteHeader() {
-  const bar = document.querySelector("header.bar"), page = bar.dataset.page;
+  const bar = document.querySelector("header.bar");
   const logo = svg("svg", { class: "logo", viewBox: "0 0 32 32", "aria-hidden": "true" });
   logo.append(svg("path", { d: "M2 21h6l4-7 4 11 5-21 4 17h5", fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   const nav = el("nav", { ariaLabel: "Pages" }, ...PAGES.map(([id, href, text]) => {
-    const a = el("a", { href }, text);
-    if (id === page) a.setAttribute("aria-current", "page");
-    return a;
+    const link = el("a", { href }, text);
+    if (id === bar.dataset.page) link.setAttribute("aria-current", "page");
+    return link;
   }));
   bar.replaceChildren(el("div", { className: "wrap" }, el("a", { className: "brand", href: "index.html" }, logo, "Buy the Fear?"), nav));
 }
 
-// Segmented buttons: segmented("Fund", [["SPY","SPY"],["QQQ","QQQ"]], "SPY", v => ...)
 function segmented(label, options, value, onPick) {
   return el("label", {}, label, el("div", { role: "group", ariaLabel: label, className: "seg" }, ...options.map(([v, text]) => {
-    const b = el("button", { type: "button" }, text);
-    b.setAttribute("aria-pressed", v === value);
-    b.onclick = () => onPick(v);
-    return b;
+    const button = el("button", { type: "button", onclick: () => onPick(v) }, text);
+    button.setAttribute("aria-pressed", v === value);
+    return button;
   })));
 }
 
-// Dollar amount box. live: update while typing (true) or on change (false).
-function amountInput(value, onSet, live = false) {
+function amountInput(value, onSet, { live = false } = {}) {
   const box = el("input", { type: "text", inputMode: "numeric", value: usd(value), ariaLabel: "Amount" });
-  box.addEventListener(live ? "input" : "change", () => { const v = +box.value.replace(/[^\d.]/g, ""); if (v > 0 && v <= 1e8) onSet(v); });
-  box.addEventListener("blur", () => { box.value = usd(+box.value.replace(/[^\d.]/g, "") || value); });
+  const typed = () => +box.value.replace(/[^\d.]/g, "");
+  box.addEventListener(live ? "input" : "change", () => { const v = typed(); if (v > 0 && v <= 1e8) onSet(v); });
+  box.addEventListener("blur", () => { box.value = usd(typed() || value); });
   return el("label", {}, "Amount", box);
 }
 
-// Stat cards: statList(node, [[label, value, note?], ...]) into a <dl>
 function statList(node, items) {
-  node.replaceChildren(...items.map(([dt, dd, note]) => el("div", {}, el("dt", {}, dt), el("dd", {}, dd), ...(note ? [el("small", {}, note)] : []))));
+  node.replaceChildren(...items.map(([name, value, note]) => el("div", {}, el("dt", {}, name), el("dd", {}, value), ...(note ? [el("small", {}, note)] : []))));
 }
 
-// Tableau Public embed: turns a normal page address into an embeddable one.
+/** Turn a Tableau Public page address into one that can be embedded. */
 function embedUrl(link) {
   let u;
   try { u = new URL(link); } catch { return null; }
@@ -47,10 +42,10 @@ function embedUrl(link) {
   if (page) u.pathname = `/views/${page[1]}/${page[2]}`;
   return `${u.origin}${u.pathname}?:embed=y&:showVizHome=no&:tabs=no&:toolbar=bottom`;
 }
-function tableauFrame(src, title) {
-  return el("div", { className: "frame" }, el("iframe", { src, title, allowFullscreen: true }));
-}
-// Tableau hides text that does not fit ("####"), so give it a wide page, shrink it to fit, and fill the screen height.
+
+const tableauFrame = (src, title) => el("div", { className: "frame" }, el("iframe", { src, title, allowFullscreen: true }));
+
+/** Tableau shows "####" for text that does not fit, so load it wide and shrink it to the page. */
 function fitTableau() {
   const frame = document.querySelector(".frame");
   if (!frame) return;

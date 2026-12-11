@@ -37,7 +37,7 @@ flowchart LR
 | [etl/](etl) | Table schema and the scripts that download prices and Treasury yields |
 | [notebooks/](notebooks) | Lump sum vs. periodic analysis, VIX entry timing, and the script that prepares Tableau data |
 | [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards, also read by `web/refresh.py`), `etf_analysis_interactive.twb` (interactive version), `etf_analysis_public_interactive.twb` (the copy published to Tableau Public), `portfolio_risk.twb` (portfolio risk) and `Lumpsum_periodic_compare.twbx` (lump sum vs. periodic) |
-| [web/](web) | Project website with an AI forecast page. Double-click `web/index.html` to open it |
+| [web/](web) | Project website: dashboards, the machine learning forecast, and Ask AI (Google Gemini) |
 | [data/](data) | Generated CSV behind the lump sum vs. periodic dashboard |
 | [docs/archive/](docs/archive) | Early planning documents from a previous project idea |
 
@@ -67,15 +67,31 @@ DB_HOST=
 DB_PORT=5432
 DB_NAME=postgres
 ALPHAVANTAGE_API_KEY=
+GEMINI_API_KEY=
 ```
 
 | Script | What it does |
 |---|---|
-| `python etl/Extractor.py` | Loads SPY, QQQ and VIX prices into a local PostgreSQL database |
+| `python etl/Extractor.py` | Loads SPY, QQQ and VIX prices. Uses Supabase if `SUPABASE_DB_URL` is set, otherwise the `DB_*` database |
 | `python etl/Extractor_tBills.py` | Loads 3-month Treasury yields |
-| `python etl/load_extra_prices.py` | Loads the extra funds and stocks for the Outcome Dashboard into Supabase |
+| `python etl/load_extra_prices.py` | Loads the extra funds and stocks for the Outcome Dashboard |
+| `python notebooks/tableau_monthly_data.py` | Rebuilds `data/investment_paths.csv` for the lump sum dashboard |
 | `python web/refresh.py` | Rebuilds the website's numbers from the database |
 | `python web/forecast.py` | Retrains and re-tests the forecast model, then updates the website |
+| `python web/server.py` | Opens the website with Ask AI at `localhost:8000` |
+
+## Where machine learning and AI are used
+
+| | Forecast | Ask AI |
+|---|---|---|
+| What it is | Machine learning: k-nearest neighbors | Generative AI: Google Gemini |
+| What it does | Predicts a range for SPY and QQQ from the VIX | Explains our results in plain words |
+| Where its numbers come from | Past months with a similar VIX | Lookups into our own tested results |
+| Code | `web/forecast.py` | `web/assistant.py` |
+
+Gemini does not predict prices. It may have seen past market results in its training data, so it could not be tested fairly on the past.
+
+To turn on Ask AI, create a free key at [Google AI Studio](https://aistudio.google.com/apikey), add it to `.env` as `GEMINI_API_KEY`, and run `python web/server.py`.
 
 ## Run it with Docker
 

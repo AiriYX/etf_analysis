@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI forecast | Buy the Fear?</title>
+<title>Forecast | Buy the Fear?</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
 <main>
 <section class="band">
   <div class="wrap">
-    <p class="kicker">AI forecast</p>
+    <p class="kicker">Machine learning forecast</p>
     <h1>Simulate the market to 2031</h1>
     <p class="lead">Matches today's VIX to 20 look-alike months, then plays out 1,000 futures.</p>
     <div class="feed" id="feed" aria-label="Data the model uses"></div>
@@ -52,7 +52,7 @@
     <div class="card" style="margin-top:20px">
       <div class="pick" id="pick-test"></div>
       <p class="result" id="test-result" aria-live="polite"></p>
-      <div class="legend"><span><span class="key box" style="background:#5b43d633"></span>AI's predicted range</span><span><span class="key dash" style="border-color:var(--soft)"></span>History's predicted range</span><span><span class="key" style="border-color:var(--later)"></span>Real return</span></div>
+      <div class="legend"><span><span class="key box" style="background:#5b43d633"></span>Model's predicted range</span><span><span class="key dash" style="border-color:var(--soft)"></span>History's predicted range</span><span><span class="key" style="border-color:var(--later)"></span>Real return</span></div>
       <div class="chart" id="test-chart"></div>
     </div>
   </div>
@@ -63,6 +63,7 @@
 <script src="js/core.js"></script>
 <script src="js/components.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/simulator.js"></script>
 <script src="js/pages/forecast.js"></script>
 </body>
 </html>

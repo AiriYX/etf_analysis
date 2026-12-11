@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask AI | Buy the Fear?</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar" data-page="ask"></header>
+
+<main>
+<section class="band">
+  <div class="wrap">
+    <p class="kicker">Ask AI</p>
+    <h1>Ask about our results</h1>
+    <p class="lead">Gemini reads your question, looks up the matching tests from this project, and explains them.</p>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="card chat">
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="ideas" class="ideas"></div>
+      <form id="ask-form" class="ask-form">
+        <input id="question" type="text" maxlength="500" autocomplete="off" placeholder="Should I wait for the VIX to drop?" aria-label="Your question">
+        <button class="button" id="send">Ask</button>
+      </form>
+      <p class="note">Questions go to Google Gemini, so leave out personal details. Class project, not financial advice.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="js/core.js"></script>
+<script src="js/components.js"></script>
+<script src="js/pages/ask.js"></script>
+</body>
+</html>

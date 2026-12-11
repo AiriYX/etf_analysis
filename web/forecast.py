@@ -1,160 +1,160 @@
-"""Make the website's forecast: python web/forecast.py
+"""Train and test the website's forecast: python web/forecast.py
 
-A k-nearest-neighbor model driven by the VIX. For any day, it describes the market's
-fear with two numbers: the VIX level, and how the VIX compares with its past year.
-It then finds the 20 past month starts with the most similar fear and looks at what
-SPY and QQQ did 1 to 5 years after them. Their 10th, 50th and 90th percentiles are
-the forecast range, turned into prices for each year ahead (for example 2027 to 2031).
+A k-nearest-neighbor model driven by the VIX. Two numbers describe the fear on any day:
+the VIX, and the VIX compared with its past year. The model finds the 20 past month starts
+with the most similar fear; the 10th, 50th and 90th percentiles of what SPY and QQQ did
+1 to 5 years later are the forecast.
 
-Walk-forward test: for every month since 2004, the model only sees months whose
-result was already known on that day. We compare it with a simple baseline that
-ignores today's market and uses all past months.
+Walk-forward test: for every month since 2004, the model only sees results that were
+already known that day. The baseline ignores the VIX and uses every past month.
 
-Only reads the database. Writes web/data/forecast.js. Needs SUPABASE_DB_URL in .env.
+Only reads the database. Writes data/forecast.js.
 """
-import json
-import os
-from datetime import date
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
-ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / ".env")
-K = 20                                  # similar months to use
-HORIZONS = {str(y): 252 * y for y in range(1, 6)}   # 1 to 5 years, in trading days
+from common import get_engine, today, write_js
+
+K = 20
 FUNDS = ["SPY", "QQQ"]
-FEATURES = ["VIX level", "VIX vs. its past year"]
-FIRST_TEST = "2004-01-01"               # needs a few years of history first
+HORIZONS = {str(years): 252 * years for years in range(1, 6)}  # in trading days
+LEVEL, VS_YEAR = FEATURES = ["VIX level", "VIX vs. its past year"]
+PERCENTILES = [10, 50, 90]
+FIRST_TEST = "2004-01-01"
 
-url = os.environ["SUPABASE_DB_URL"].replace("postgresql://", "postgresql+psycopg2://", 1)
-with create_engine(url).connect() as con:
-    px = pd.read_sql("SELECT date, ticker, adj_close, close FROM stock_prices "
-                     "WHERE ticker IN ('SPY', 'QQQ', '^VIX') ORDER BY date", con)
-px["date"] = pd.to_datetime(px["date"])
-wide = px.pivot(index="date", columns="ticker", values="adj_close")
-wide["VIX"] = px[px.ticker == "^VIX"].set_index("date")["close"]
-wide = wide[["SPY", "QQQ", "VIX"]].dropna()
 
-closes = px[px.ticker.isin(FUNDS)].pivot(index="date", columns="ticker", values="close")
-# The two fear numbers that describe a day. Each only uses data up to that day.
-spy, vix = wide["SPY"], wide["VIX"]
-feat = pd.DataFrame({
-    FEATURES[0]: np.log(vix),
-    FEATURES[1]: np.log(vix / vix.rolling(252).median()),
-})
-# What happened next: growth of $1 after each horizon, and the day it became known.
-pos = pd.Series(np.arange(len(wide)), index=wide.index)
-ahead = {}
-for h, n in HORIZONS.items():
-    for f in FUNDS:
-        ahead[f"{f}|{h}"] = wide[f].shift(-n) / wide[f]
-    ahead[f"known|{h}"] = pd.Series(wide.index, index=wide.index).shift(-n)
+def load_prices():
+    with get_engine().connect() as connection:
+        prices = pd.read_sql("SELECT date, ticker, adj_close, close FROM stock_prices "
+                             "WHERE ticker IN ('SPY', 'QQQ', '^VIX') ORDER BY date", connection, parse_dates=["date"])
+    closes = prices.pivot(index="date", columns="ticker", values="close")
+    daily = prices.pivot(index="date", columns="ticker", values="adj_close")[FUNDS]
+    daily["VIX"] = closes["^VIX"]
+    return daily.dropna(), closes[FUNDS]
 
-# One row per month: its first trading day.
-months = feat.dropna().groupby(feat.dropna().index.to_period("M")).head(1).index
-M = pd.DataFrame(index=months)
-for c in FEATURES:
-    M[c] = feat.loc[months, c]
-for key, s in ahead.items():
-    M[key] = s.loc[months]
+
+def build_features(daily):
+    vix = daily["VIX"]
+    return pd.DataFrame({LEVEL: np.log(vix), VS_YEAR: np.log(vix / vix.rolling(252).median())}).dropna()
+
+
+def build_months(daily, features):
+    """One row per month start: its fear, what $1 became, and the day each result was known."""
+    table = features.copy()
+    for h, days in HORIZONS.items():
+        for fund in FUNDS:
+            table[f"{fund}|{h}"] = daily[fund].shift(-days) / daily[fund]
+        table[f"known|{h}"] = pd.Series(daily.index, index=daily.index).shift(-days)
+    return table.groupby(table.index.to_period("M")).head(1)
 
 
 def band(values):
-    return [round(float(v), 4) for v in np.percentile(values, [10, 50, 90])]
+    return [round(float(v), 4) for v in np.percentile(values, PERCENTILES)]
 
 
-def neighbors(day, h, k=K):
-    """Past months whose h-year result was known on `day`, nearest first."""
-    pool = M[(M[f"known|{h}"] <= day)]
-    if len(pool) < k:
-        return None, None
-    x = pool[FEATURES]
-    mu, sd = x.mean(), x.std()       # scale with the past only
-    today = (feat.loc[day] - mu) / sd
-    dist = np.sqrt((((x - mu) / sd - today) ** 2).sum(axis=1))
-    return pool, dist.sort_values().index
+class Forecaster:
+    def __init__(self, features, months):
+        self.features, self.months = features, months
+
+    def neighbors(self, day, h):
+        """Past months whose result was known on this day, most similar fear first."""
+        known = self.months[self.months[f"known|{h}"] <= day]
+        past = known[FEATURES]
+        # Scaled with past months only, so the test never sees the future.
+        gap = (past - self.features.loc[day]) / past.std()
+        distance = np.sqrt((gap ** 2).sum(axis=1))
+        return known.loc[distance.sort_values().index]
+
+    def walk_forward(self, h, k):
+        rows = []
+        for day in self.months.index[self.months.index >= FIRST_TEST]:
+            past = self.neighbors(day, h)
+            actual = self.months.loc[day]
+            if len(past) < k or pd.isna(actual[f"known|{h}"]):
+                continue
+            row = [str(day.date()), round(float(np.exp(actual[LEVEL])), 1)]
+            for fund in FUNDS:
+                results = past[f"{fund}|{h}"]
+                row += [band(results[:k]), band(results), round(float(actual[f"{fund}|{h}"]), 4)]
+            rows.append(row)
+        return rows
 
 
-def walk_forward(h, k):
-    """One forecast per month since FIRST_TEST, each using only what was known that day."""
-    rows = []
-    for day in M.index[M.index >= FIRST_TEST]:
-        pool, order = neighbors(day, h, k)
-        if pool is None or pd.isna(M.at[day, f"known|{h}"]):
-            continue
-        near = order[:k]
-        row = [str(day.date()), round(float(np.exp(feat.at[day, FEATURES[0]])), 1)]
-        for f in FUNDS:
-            row += [band(pool.loc[near, f"{f}|{h}"]), band(pool[f"{f}|{h}"]), round(float(M.at[day, f"{f}|{h}"]), 4)]
-        rows.append(row)
-    return rows
+def score(rows, fund):
+    """Compare the model and the baseline with what really happened."""
+    first = 2 + 3 * FUNDS.index(fund)
+    model, base, real = (np.array([r[first + i] for r in rows]) for i in range(3))
+
+    def inside(b):
+        return float(np.mean((real >= b[:, 0]) & (real <= b[:, 2])))
+
+    def miss(b):
+        return float(np.median(np.abs(real - b[:, 1])))
+
+    def width(b):
+        return float(np.median(b[:, 2] - b[:, 0]))
+
+    def pinball(b):
+        """Lower is better. Rewards narrow ranges that still catch the result."""
+        errors = [real - b[:, i] for i in range(3)]
+        return float(np.mean([np.mean(np.maximum(p / 100 * e, (p / 100 - 1) * e)) for p, e in zip(PERCENTILES, errors)]))
+
+    return {"n": len(rows), "insideModel": round(inside(model), 3), "insideBase": round(inside(base), 3),
+            "missModel": round(miss(model), 4), "missBase": round(miss(base), 4),
+            "skill": round(1 - pinball(model) / pinball(base), 3),
+            "widthModel": round(width(model), 4), "widthBase": round(width(base), 4)}
 
 
 def scores(rows):
-    """How often the real result was inside the 80% range, and how far the middle guess missed."""
-    score = {}
-    for i, f in enumerate(FUNDS):
-        model = np.array([r[2 + 3 * i] for r in rows]); base = np.array([r[3 + 3 * i] for r in rows])
-        real = np.array([r[4 + 3 * i] for r in rows])
-        inside = lambda b: float(np.mean((real >= b[:, 0]) & (real <= b[:, 2])))
-        miss = lambda b: float(np.median(np.abs(real - b[:, 1])))
-        # Pinball loss over the three percentiles: lower is better, and it rewards narrow ranges that still hit.
-        pin = lambda b: float(np.mean([np.mean(np.maximum(q * (real - b[:, j]), (q - 1) * (real - b[:, j])))
-                                       for j, q in enumerate((.1, .5, .9))]))
-        score[f] = {"n": len(rows), "insideModel": round(inside(model), 3), "insideBase": round(inside(base), 3),
-                    "missModel": round(miss(model), 4), "missBase": round(miss(base), 4),
-                    "skill": round(1 - pin(model) / pin(base), 3),
-                    "widthModel": round(float(np.median(model[:, 2] - model[:, 0])), 4),
-                    "widthBase": round(float(np.median(base[:, 2] - base[:, 0])), 4)}
-    return score
+    return {fund: score(rows, fund) for fund in FUNDS}
 
 
-out = {"made": date.today().isoformat(), "from": str(wide.index[0].date()), "through": str(wide.index[-1].date()),
-       "days": len(wide), "months": len(M), "testFrom": FIRST_TEST, "k": K, "features": FEATURES,
-       "today": {}, "test": {}, "score": {}, "tries": {}}
-
-for h in HORIZONS:
-    out["test"][h] = walk_forward(h, K)
-    out["score"][h] = scores(out["test"][h])
-    # Did more similar months help? Reported whatever the answer.
-    out["tries"][h] = {k: scores(walk_forward(h, k)) for k in (K, 50, 100)}
-
-# Today's forecast, with the most similar months.
-last = feat.dropna().index[-1]
-for h in HORIZONS:
-    pool, order = neighbors(last, h)
-    near = order[:K]
-    out["today"][h] = {
-        "day": str(last.date()),
-        "range": {f: band(pool.loc[near, f"{f}|{h}"]) for f in FUNDS},
-        "base": {f: band(pool[f"{f}|{h}"]) for f in FUNDS},
-        "similar": [[str(d.date()), round(float(np.exp(M.at[d, FEATURES[0]])), 1),
-                     round(float(np.exp(M.at[d, FEATURES[1]]) - 1), 3)] + [round(float(M.at[d, f"{f}|{h}"]), 4) for f in FUNDS]
-                    for d in near[:6]],
+def forecast_today(past, day, h):
+    near = past[:K]
+    return {
+        "day": str(day.date()),
+        "range": {fund: band(near[f"{fund}|{h}"]) for fund in FUNDS},
+        "base": {fund: band(past[f"{fund}|{h}"]) for fund in FUNDS},
+        "similar": [[str(d.date()), round(float(np.exp(r[LEVEL])), 1), round(float(np.exp(r[VS_YEAR]) - 1), 3)]
+                    + [round(float(r[f"{fund}|{h}"]), 4) for fund in FUNDS] for d, r in near[:6].iterrows()],
     }
-# Simulation inputs: the monthly path of $1 over the 5 years after each of today's 20 look-alike
-# months. The page strings random 12-month pieces of these together to play out 1,000 futures.
-pool, order = neighbors(last, "5")
-months_list = list(M.index)
-out["sim"] = {"months": [str(d.date()) for d in order[:K]]}
-for f in FUNDS:
-    out["sim"][f] = [[round(float(wide.at[months_list[months_list.index(d) + m], f] / wide.at[d, f]), 4) for m in range(61)]
-                     for d in order[:K]]
-out["now"] = {c: round(float(feat[c].dropna().iloc[-1]), 4) for c in FEATURES}
-out["now"][FEATURES[0]] = round(float(vix.iloc[-1]), 1)
-# Today's price and the year each forecast lands in, so the page can say "SPY in 2031".
-out["price"] = {f: round(float(closes[f].dropna().iloc[-1]), 2) for f in FUNDS}
-out["year"] = {h: wide.index[-1].year + int(h) for h in HORIZONS}
 
-target = Path(__file__).parent / "data" / "forecast.js"
-target.write_text("// Made by web/forecast.py. Do not edit by hand.\nwindow.FORECAST = " + json.dumps(out, separators=(",", ":")) + ";\n")
-print(f"Saved {target.name} ({target.stat().st_size // 1024} KB), prices through {out['through']}")
-for h, s in out["score"].items():
-    for f, v in s.items():
-        print(f"{h}y {f}: n={v['n']} inside80 model {v['insideModel']:.0%} base {v['insideBase']:.0%} | "
-              f"median miss model {v['missModel']:.3f} base {v['missBase']:.3f} | skill {v['skill']:+.1%} | "
-              f"width model {v['widthModel']:.2f} base {v['widthBase']:.2f}")
+
+def simulation_paths(daily, months, starts):
+    """Monthly value of $1 over the 5 years after each look-alike month. The page samples from these."""
+    paths = {"months": [str(d.date()) for d in starts]}
+    for fund in FUNDS:
+        monthly = daily.loc[months.index, fund].to_numpy()
+        first = [months.index.get_loc(d) for d in starts]
+        paths[fund] = [[round(float(v), 4) for v in monthly[i:i + 61] / monthly[i]] for i in first]
+    return paths
+
+
+def main():
+    daily, closes = load_prices()
+    features = build_features(daily)
+    months = build_months(daily, features)
+    model = Forecaster(features, months)
+    last = features.index[-1]
+
+    tests = {h: model.walk_forward(h, K) for h in HORIZONS}
+    out = {
+        "made": today(), "from": str(daily.index[0].date()), "through": str(daily.index[-1].date()),
+        "days": len(daily), "months": len(months), "testFrom": FIRST_TEST, "k": K, "features": FEATURES,
+        "today": {h: forecast_today(model.neighbors(last, h), last, h) for h in HORIZONS},
+        "test": tests,
+        "score": {h: scores(rows) for h, rows in tests.items()},
+        "tries": {h: {k: scores(model.walk_forward(h, k)) for k in (K, 50, 100)} for h in HORIZONS},
+        "sim": simulation_paths(daily, months, model.neighbors(last, "5").index[:K]),
+        "now": {LEVEL: round(float(daily["VIX"].iloc[-1]), 1), VS_YEAR: round(float(features[VS_YEAR].iloc[-1]), 4)},
+        "price": {fund: round(float(closes[fund].dropna().iloc[-1]), 2) for fund in FUNDS},
+        "year": {h: daily.index[-1].year + int(h) for h in HORIZONS},
+    }
+    write_js("forecast", "FORECAST", out)
+    for h, funds in out["score"].items():
+        for fund, s in funds.items():
+            print(f"{h}y {fund}: result inside the range, model {s['insideModel']:.0%}, history {s['insideBase']:.0%}")
+
+
+if __name__ == "__main__":
+    main()
