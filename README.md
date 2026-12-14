@@ -26,7 +26,7 @@ flowchart LR
     T[Alpha Vantage<br/>Treasury yields] --> B
     B --> C[(Supabase<br/>PostgreSQL)]
     C --> D[notebooks/<br/>Analysis]
-    C --> E[tableau/<br/>VIX dashboards, live]
+    C --> E[tableau/<br/>VIX dashboards]
     D --> F[Lump sum vs. periodic<br/>dashboard]
 ```
 
@@ -36,7 +36,7 @@ flowchart LR
 |---|---|
 | [etl/](etl) | Table schema and the scripts that download prices and Treasury yields |
 | [notebooks/](notebooks) | Lump sum vs. periodic analysis, VIX entry timing, and the script that prepares Tableau data |
-| [tableau/](tableau) | `etf_analysis.twb` (VIX dashboards, also read by `web/refresh.py`), `etf_analysis_interactive.twb` (interactive version), `etf_analysis_public_interactive.twb` (the copy published to Tableau Public), `portfolio_risk.twb` (portfolio risk) and `Lumpsum_periodic_compare.twbx` (lump sum vs. periodic) |
+| [tableau/](tableau) | `pickadayrevised.twbx` (the VIX dashboards published to Tableau Public), `etf_analysis.twb` (earlier version, also read by `web/refresh.py`), `etf_analysis_interactive.twb` (earlier interactive version), `portfolio_risk.twb` (portfolio risk) and `Lumpsum_periodic_compare.twbx` (lump sum vs. periodic) |
 | [web/](web) | Project website: dashboards, the machine learning forecast, and Ask AI (Google Gemini) |
 | [data/](data) | Generated CSV behind the lump sum vs. periodic dashboard |
 | [docs/archive/](docs/archive) | Early planning documents from a previous project idea |
@@ -44,12 +44,13 @@ flowchart LR
 ## Open the dashboards
 
 1. Install Tableau Desktop.
-2. Open `tableau/etf_analysis.twb` and enter the Supabase password (ask team lead).
-3. Start with these two tabs:
+2. Open `tableau/pickadayrevised.twbx`. It includes its data, so no password is needed. Refreshing the data needs the Supabase password (ask team lead).
+3. Start with these three tabs:
+   - **Pick a Day:** choose a day to see how an investment made then turned out.
    - **Outcome Dashboard:** pick a fund or stock, VIX level, amount and holding period to see what happened historically.
    - **Should I Wait?:** compare investing now with waiting for the VIX to fall.
 
-`tableau/Lumpsum_periodic_compare.twbx` opens without a password.
+`tableau/Lumpsum_periodic_compare.twbx` also opens without a password.
 
 ## Run the code
 

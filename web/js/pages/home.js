@@ -43,6 +43,7 @@ function drawAnswers() {
   $("found").replaceChildren(...[
     ["When to invest?", "Now", `Waiting won only ${pct(wait.won)} of the time.`],
     ["Lump sum or monthly?", "All at once", "Beat monthly payments 72% of the time."],
+    ["Which mix?", "60/40 SPY/QQQ", "Best return for its risk since 1999, calm and high-VIX markets together."],
     ["How long to hold?", "10 years", `Up ${wonAfter(120)} of the time at 10 years, ${wonAfter(12)} at 1.`],
     ["Does fear help?", "Yes", `$50K → ${usd(ten["High VIX"].mid * 5e4)} from fear, ${usd(ten["Low VIX"].mid * 5e4)} from calm.`],
     ["Can ML predict it?", "Not yet", `${pct(model.insideModel)} hit rate vs. history's ${pct(model.insideBase)}.`],

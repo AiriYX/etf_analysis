@@ -36,11 +36,12 @@ const VIEWS = {
   wait: {
     title: "Invest now, or wait for the VIX to fall?",
     controls: [["limit", "Wait until VIX is below", [["15", "15"], ["20", "20"], ["25", "25"]]], ["mix", "Portfolio", MIXES],
-      ["shown", "Start dates", [["All start dates", "All start dates"], ["Had to wait", "Only when you had to wait"]]]],
+      ["shown", "Market when you start", [["All start dates", "Both calm and high VIX"], ["Had to wait", "Only VIX above your limit"]]]],
     note: "Monthly starts since 1999 · 10-year hold · wait capped at 12 months.",
     draw(a) {
       const r = D.wait[`${state.limit}|${state.mix}|${state.shown}`], gap = (r.nowEnd - r.waitEnd) * a;
-      rich($("result"), `After 10 years, waiting left you with **${usd(Math.abs(gap))} ${gap >= 0 ? "less" : "more"}** on average.`);
+      const market = state.shown === "All start dates" ? "calm and high-VIX start months together" : `only months that started with the VIX at ${state.limit} or higher`;
+      rich($("result"), `After 10 years, waiting left you with **${usd(Math.abs(gap))} ${gap >= 0 ? "less" : "more"}** on average. This covers **${market}**.`);
       drawLines([{ name: "Invest now", color: COLOR.now, values: r.now.map(v => v * a), end: r.nowEnd * a }, { name: `Wait for VIX below ${state.limit}`, color: COLOR.later, values: r.wait.map(v => v * a), end: r.waitEnd * a }], 120, "Average value over 10 years: invest now and wait");
       facts([["Waiting came out ahead", pct(r.won)], ["VIX fell in time", pct(r.hit)], ["Typical wait", Math.round(r.days) + " days"], ["Start dates tested", r.n]]);
     },
@@ -60,7 +61,7 @@ const VIEWS = {
   growth: {
     title: "All at once, or spread it out?",
     controls: [["asset", "Fund", [["SPY", "S&P 500 (SPY)"], ["QQQ", "Nasdaq-100 (QQQ)"]]], ["start", "Start month", STARTS.map(s => [s, monthName(s)])], ["keep", "Hold for", [["6", "6 months"], ["12", "12 months"], ["24", "24 months"]]]],
-    note: "72% = 60/40 SPY/QQQ, 12 payments, 10 years, 212 start months.",
+    note: "72% = 60/40 SPY/QQQ, 12 payments, 10 years, 212 start months, calm and high VIX together.",
     draw(a) {
       const start = D.growth[`${state.asset}|${state.start}`] ? state.start : STARTS.find(s => s.slice(0, 7) === state.start.slice(0, 7) && D.growth[`${state.asset}|${s}`]);
       const m = +state.keep, pair = start && D.growth[`${state.asset}|${start}`];
@@ -77,17 +78,18 @@ const VIEWS = {
   },
   risk: {
     title: "How bad can it get?",
-    controls: [["years", "Hold for", [[6, "6 months"], [12, "1 year"], [24, "2 years"], [120, "10 years"]]], ["mood", "Market when you start", [["All", "Any"], ["Calm", "Calm (VIX under 15)"], ["Normal", "Normal (15 to 30)"], ["Fear", "Fear (over 30)"]]]],
-    note: "10,000 simulations from real returns since 1999 · 5th/95th percentile.",
+    controls: [["years", "Hold for", [[6, "6 months"], [12, "1 year"], [24, "2 years"], [120, "10 years"]]], ["mood", "Market when you start", [["All", "All: calm to high VIX"], ["Calm", "Calm (VIX under 15)"], ["Normal", "Normal (15 to 30)"], ["Fear", "High VIX (over 30)"]]]],
+    note: "10,000 simulations from real returns since 1999 · 5th/95th percentile · Sharpe ratio always covers all markets.",
     draw(a) {
       const names = { "100% SPY": "All SPY", "100% QQQ": "All QQQ", "60% SPY / 40% QQQ": "60 SPY / 40 QQQ", "50% SPY / 50% QQQ": "50 SPY / 50 QQQ" };
       const rows = MIXES.map(([, name]) => ({ name, ...D.risk.find(r => names[r.mix] === name && r.hold === +state.years && r.mood === state.mood) }));
       const spy = rows[0], qqq = rows[3];
-      rich($("result"), `Over ${span(+state.years)}, about 1 in 20 simulated paths fell **${pct(spy.drop)} or more** in SPY, and **${pct(qqq.drop)} or more** in QQQ.`);
+      const market = { All: "in any market (calm or high VIX)", Calm: "in a calm market", Normal: "in a normal market", Fear: "in a high-VIX market" }[state.mood];
+      rich($("result"), `Starting **${market}** and holding ${span(+state.years)}, about 1 in 20 simulated paths fell **${pct(spy.drop)} or more** in SPY, and **${pct(qqq.drop)} or more** in QQQ.`);
       $("legend").replaceChildren(el("div", {}, "Bar: bad case to good case"), el("div", {}, "Dot: typical result"), el("div", {}, `Upright line: the ${usd(a)} you put in`));
       rangeChart($("chart"), rows, a, "Simulated ending values by portfolio");
       facts(rows.map(r => [r.name + ": bad-case drop", pct(r.drop)]));
-      fillTable($("table"), ["Portfolio", "Bad case", "Typical", "Good case", "Bad-case drop", "Sharpe ratio"], rows.map(r => [r.name, usd(r.low * a), usd(r.mid * a), usd(r.high * a), pct(r.drop), r.sharpe.toFixed(2)]));
+      fillTable($("table"), ["Portfolio", "Bad case", "Typical", "Good case", "Bad-case drop", "Sharpe ratio (all markets)"], rows.map(r => [r.name, usd(r.low * a), usd(r.mid * a), usd(r.high * a), pct(r.drop), r.sharpe.toFixed(2)]));
     },
   },
 };

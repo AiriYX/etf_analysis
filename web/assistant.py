@@ -14,7 +14,7 @@ import requests
 from common import read_js
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
-MAX_ROUNDS = 5
+MAX_ROUNDS = 8
 DEFAULT_AMOUNT = 50_000
 
 INSTRUCTIONS = """You are the assistant on "Buy the Fear?", a student project that tests whether
@@ -27,11 +27,15 @@ Rules:
 - When you give the forecast, also say how often it was right compared with plain history.
 - These are past results and simulations, not promises. Do not tell the user what they personally should buy or sell.
 - Start with the answer, in plain words a beginner understands. Use at most 120 words.
+- When you compare portfolios, always say which market conditions at the start the result covers.
 - Plain text only, with **double asterisks** around the one or two key figures. No lists, headings or tables."""
 
 MARKET, FORECAST = read_js("market"), read_js("forecast")
 NAMES = dict(MARKET["tickers"])
 MIXES = {"SPY": "100% SPY", "60-40": "60% SPY / 40% QQQ", "50-50": "50% SPY / 50% QQQ", "QQQ": "100% QQQ"}
+
+MARKETS = {"All": "all conditions: calm, normal and high VIX together", "Calm": "calm, VIX under 15",
+           "Normal": "normal, VIX 15 to 30", "Fear": "high VIX, over 30"}
 
 
 class AssistantError(Exception):
@@ -56,8 +60,8 @@ def market_today():
 def invest_now_or_wait(vix_limit, portfolio, amount=DEFAULT_AMOUNT):
     r = MARKET["wait"][f"{vix_limit}|{portfolio}|All start dates"]
     return {"test": f"Invest now, or wait up to 12 months for the VIX to fall below {vix_limit}, then hold to year 10",
-            "portfolio": MIXES[portfolio], "invested": dollars(1, amount),
-            "average_value_invest_now": dollars(r["nowEnd"], amount),
+            "portfolio": MIXES[portfolio], "market_at_start": "all conditions: calm, normal and high VIX together",
+            "invested": dollars(1, amount), "average_value_invest_now": dollars(r["nowEnd"], amount),
             "average_value_after_waiting": dollars(r["waitEnd"], amount),
             "average_cost_of_waiting": dollars(r["nowEnd"] - r["waitEnd"], amount),
             "waiting_won": percent(r["won"]), "vix_fell_in_time": percent(r["hit"]),
@@ -77,7 +81,7 @@ def buy_by_fear_level(ticker, years, amount=DEFAULT_AMOUNT):
 def lump_sum_or_spread(fund, start_month, months_held, amount=DEFAULT_AMOUNT):
     months = int(months_held)
     start = next((s for s in MARKET["growth"] if s.startswith(f"{fund}|{start_month}")), None)
-    result = {"long_run_test": "60/40 SPY/QQQ over 10 years: all at once beat 12 monthly payments in 152 of 212 start months (72%)"}
+    result = {"long_run_test": "60/40 SPY/QQQ over 10 years: all at once beat 12 monthly payments in 152 of 212 start months (72%), calm and high-VIX starts together"}
     if not start or len(MARKET["growth"][start][0]) <= months:
         return result | {"this_start_month": f"No {months}-month result for {fund} from {start_month}"}
     at_once, spread = (path[months] for path in MARKET["growth"][start])
@@ -89,10 +93,10 @@ def lump_sum_or_spread(fund, start_month, months_held, amount=DEFAULT_AMOUNT):
 def portfolio_risk(portfolio, months_held, market="All", amount=DEFAULT_AMOUNT):
     r = next(r for r in MARKET["risk"] if (r["mix"], r["hold"], r["mood"]) == (MIXES[portfolio], int(months_held), market))
     return {"test": "10,000 simulations built from real returns since 1999", "portfolio": MIXES[portfolio],
-            "months_held": months_held, "market_at_start": market, "invested": dollars(1, amount),
+            "months_held": months_held, "market_at_start": MARKETS[market], "invested": dollars(1, amount),
             "typical": dollars(r["mid"], amount), "bad_case_5th_percentile": dollars(r["low"], amount),
             "good_case_95th_percentile": dollars(r["high"], amount),
-            "drop_in_worst_1_of_20": percent(r["drop"]), "sharpe_ratio": r["sharpe"]}
+            "drop_in_worst_1_of_20": percent(r["drop"]), "sharpe_ratio_all_conditions": r["sharpe"]}
 
 
 def forecast(fund, years, amount=DEFAULT_AMOUNT):
@@ -173,7 +177,7 @@ def post_to_gemini(steps):
         raise AssistantError("No Gemini key yet. Add GEMINI_API_KEY to .env, then restart the server.")
     try:
         return requests.post(API_URL, timeout=60, headers={"x-goog-api-key": key, "Api-Revision": "2026-05-20"}, json={
-            "model": os.getenv("GEMINI_MODEL", "gemini-4-hydrogen"), "store": False, "input": steps,
+            "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"), "store": False, "input": steps,
             "system_instruction": INSTRUCTIONS, "tools": DECLARATIONS, "generation_config": {"thinking_level": "low"}})
     except requests.RequestException:
         raise AssistantError("Could not reach Gemini. Check the internet connection and try again.") from None
